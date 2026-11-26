@@ -103,8 +103,7 @@ class RobstrideBus:
 
         self.channel_handler = can.interface.Bus(
             interface="socketcan",
-            channel=self.channel,
-            bitrate=self.bitrate,
+            channel=self.channel, ttyBaudrate=921600, bitrate=1000000
         )
         print(f"{self.__class__.__name__} connected.")
 
