@@ -214,3 +214,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local virtualenvs
+venvsource/
+
+# Jetson gs_usb kernel builder output (see jetson-gs_usb-kernel-builder.sh)
+36.4.3/
+Linux_for_Tegra/
+kernel_out/
+
+# Freebuff local project state
+.freebuff/
