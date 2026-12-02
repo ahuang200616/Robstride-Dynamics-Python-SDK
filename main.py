@@ -70,6 +70,8 @@ def handle_command(user_in, base_m, motor_o4):
             print(f"Motor {m.motor_id} max torque: {m.max_torque_nm:.2f} Nm")
             print_telemetry(telem)
 
+        # As of now, the goal command only works on the joint space and not in "real" space.
+
         elif cmd == "goal":  # goal <base deg> <tilt deg>
             base_deg, tilt_deg = float(parts[1]), float(parts[2])
             check_limit(base_m, base_deg)
@@ -105,7 +107,7 @@ def main():
     parser.add_argument("--id", type=int, nargs="+", default=127, help="Target Motor CAN ID (1-127, default: 127)")
     args = parser.parse_args()
 
-    # Temp environemnt variables
+    # Temp environment variables
     base_m, orbit_m = None, None
 
     for motor_id in args.id:
