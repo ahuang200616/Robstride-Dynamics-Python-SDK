@@ -108,7 +108,6 @@ def main():
     args = parser.parse_args()
 
     # Temp environment variables
-    base_m, orbit_m,effector_m = None, None,None
 
     for motor_id in args.id:
         if not (1 <= motor_id <= 127):
