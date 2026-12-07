@@ -108,7 +108,7 @@ def main():
     args = parser.parse_args()
 
     # Temp environment variables
-    base_m, orbit_m = None, None
+    base_m, orbit_m,effector_m = None, None,None
 
     for motor_id in args.id:
         if not (1 <= motor_id <= 127):
@@ -133,12 +133,14 @@ def main():
                         base_m = RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5)
                     case 2:
                         orbit_m = RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5)
+                    case 7:
+                        effector_m = RobStrideMotor(motor_id=motor_id, bus=bus,max_torque_nm=3.0, default_speed_rad=1.5)
                     case _:
                         pass
 
-            robotMotors = [base_m, orbit_m]
+            robotMotors = [base_m, orbit_m,effector_m]
 
-            telem = [base_m.init_motor(), orbit_m.init_motor()]
+            telem = [base_m.init_motor(), orbit_m.init_motor(),effector_m.init_motor()]
 
             for motors in telem:
                 if motors is None:
@@ -158,8 +160,6 @@ def main():
             print("  - q                -> Disable motor and exit\n")
             print(" - goal <angle 1> <angle 2>             -> Set goal angle for base and tilt, respectively")
 
-            # ---- Everything below is now INSIDE the `with` block, so the bus stays open ----
-
             sys.stdout.write(f"[Motor {args.id}] Command> ")
             sys.stdout.flush()
 
@@ -175,7 +175,7 @@ def main():
                     line = sys.stdin.readline()
                     if not line:
                         break
-                    if not handle_command(line, base_m, orbit_m):
+                    if not handle_command(line, base_m, orbit_m,effector_m):
                         break
                     sys.stdout.write(PROMPT)
                     sys.stdout.flush()
