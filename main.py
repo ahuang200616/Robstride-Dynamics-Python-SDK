@@ -26,25 +26,30 @@ def print_telemetry(telem):
         )
 
 
-def handle_command(user_in, base_m, motor_o4):
+def handle_command(user_in, robotMotors):
+    robotMotors = robotMotors.copy()
+
     parts = user_in.strip().lower().replace(",", " ").replace("=", " ").split()
     if not parts:
         return True
-
-    motors = {base_m.motor_id: base_m, motor_o4.motor_id: motor_o4}
     BASE_LIMIT = 90.0  # deg, protects the daisy-chain cable
 
-    def get_motor(id_str):
-        m = motors.get(int(id_str))
-        if m is None:
-            raise KeyError(f"No motor with id {id_str}. Known ids: {list(motors)}")
-        return m
 
-    def check_limit(m, deg):
-        if m is base_m and not (-BASE_LIMIT <= deg <= BASE_LIMIT):
+    def get_motor(id_str):
+
+        for motor_z in robotMotors:
+            if id_str == motor_z.motor_id:
+                return motor_z
+
+        return None
+
+    # Right now, this only applies to the base motor.
+    def check_limit(motor, deg):
+        if motor is motor.motor_id == 6 and not (-BASE_LIMIT <= deg <= BASE_LIMIT):
             raise ValueError(f"Base angle {deg} out of safe range (-90 to 90 deg).")
 
     cmd = parts[0]
+
     try:
         if cmd in ("q", "quit", "exit"):
             return False
@@ -55,7 +60,7 @@ def handle_command(user_in, base_m, motor_o4):
             print(f"Permanent zero saved for Motor {m.motor_id}.")
 
         elif cmd == "status":  # status <id>
-            targets = [get_motor(parts[1])] if len(parts) > 1 else motors.values()
+            targets = [get_motor(parts[1])] if len(parts) > 1 else robotMotors.values()
             for m in targets:
                 print_telemetry(m.get_telemetry())
 
@@ -72,19 +77,19 @@ def handle_command(user_in, base_m, motor_o4):
 
         # As of now, the goal command only works on the joint space and not in "real" space.
 
-        elif cmd == "goal":  # goal <base deg> <tilt deg>
-            base_deg, tilt_deg = float(parts[1]), float(parts[2])
-            check_limit(base_m, base_deg)
-
-            delta_1 = base_deg - base_m.current_pos_deg
-            delta_2 = tilt_deg - motor_o4.current_pos_deg
-
-            # Leave as 1.0 rad / s for now.
-
-            duration = (math.pi / 2) * (max(delta_1, delta_2) / 57.2958)
-
-            base_m.set_target(base_deg, trajectory_duration=duration)
-            motor_o4.set_target(tilt_deg, trajectory_duration=duration)
+        # elif cmd == "goal" & len(robotMotors) > 1 :  # goal <base deg> <tilt deg>
+        #     base_deg, tilt_deg = float(parts[1]), float(parts[2])
+        #     check_limit(base_m, base_deg)
+        #
+        #     delta_1 = base_deg - base_m.current_pos_deg
+        #     delta_2 = tilt_deg - motor_o4.current_pos_deg
+        #
+        #     # Leave as 1.0 rad / s for now.
+        #
+        #     duration = (math.pi / 2) * (max(delta_1, delta_2) / 57.2958)
+        #
+        #     base_m.set_target(base_deg, trajectory_duration=duration)
+        #     motor_o4.set_target(tilt_deg, trajectory_duration=duration)
 
         else:  # <id> <deg> [rad/s]
             m = get_motor(parts[0])
@@ -107,8 +112,6 @@ def main():
     parser.add_argument("--id", type=int, nargs="+", default=127, help="Target Motor CAN ID (1-127, default: 127)")
     args = parser.parse_args()
 
-    # Temp environment variables
-
     for motor_id in args.id:
         if not (1 <= motor_id <= 127):
             print("Motor ID is out of range.")
@@ -126,20 +129,30 @@ def main():
     try:
         with CandleLightBus() as bus:
 
+            robotMotors = []
+
+            #TODO increase the amount of cases until we have all 6 motors
             for motor_id in args.id:
                 match motor_id:
                     case 6:
-                        base_m = RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5)
+                         robotMotors.append(RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5))
                     case 2:
-                        orbit_m = RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5)
+                        robotMotors.append(RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5))
                     case 7:
-                        effector_m = RobStrideMotor(motor_id=motor_id, bus=bus,max_torque_nm=3.0, default_speed_rad=1.5)
+                        robotMotors.append(RobStrideMotor(motor_id=motor_id, bus=bus,max_torque_nm=3.0, default_speed_rad=1.5))
                     case _:
                         pass
 
-            robotMotors = [base_m, orbit_m,effector_m]
+            telem = []
 
-            telem = [base_m.init_motor(), orbit_m.init_motor(),effector_m.init_motor()]
+            for robot in robotMotors:
+                if robot is not None:
+                    telem.append(robot)
+
+            if len(telem) > 0:
+                for motor in telem:
+                    telem.remove(motor)
+                    telem.append(motor.init_motor())
 
             for motors in telem:
                 if motors is None:
@@ -149,11 +162,11 @@ def main():
             print(f"\nReady! Controlling Motor {args.id} (Commands can be entered mid-move):")
 
             print(
-                f"  - <motor id> <deg>            -> Move to angle at current speed ({base_m.default_speed_rad:.2f} rad/s)")
+                f"  - <motor id> <deg>            -> Move to angle at current speed (rad/s)")
             print("  - <motor id> <deg> <rad/s>    -> Move to angle at custom speed (e.g., 180 0.5)")
             print(
-                f"  - v <motor id> <rad/s>        -> Set default travel speed (0.05 to {base_m.hw_max_speed_rad} rad/s)")
-            print(f"  - t <motor id> <Nm>           -> Set max torque limit (0.1 to {base_m.hw_max_torque_nm} Nm)")
+                f"  - v <motor id> <rad/s>        -> Set default travel speed ")
+            print(f"  - t <motor id> <Nm>           -> Set max torque limit (Nm)")
             print("  - status <motor id>          -> Print current telemetry")
             print("  - zero <motor id>            -> Save current mechanical angle as permanent 0.0 deg")
             print("  - q                -> Disable motor and exit\n")
@@ -165,7 +178,7 @@ def main():
             last_print = 0.0
             was_moving = False
 
-            PROMPT = "[O3+O4] Command> "
+            PROMPT = "<Command> "
 
             # Warning: Both motors MUST be instantiated at the same time! There is no checks done for undeclared references.
             while True:
@@ -174,7 +187,7 @@ def main():
                     line = sys.stdin.readline()
                     if not line:
                         break
-                    if not handle_command(line, base_m, orbit_m,effector_m):
+                    if not handle_command(line, robotMotors):
                         break
                     sys.stdout.write(PROMPT)
                     sys.stdout.flush()
