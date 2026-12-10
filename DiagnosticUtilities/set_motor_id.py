@@ -25,6 +25,7 @@ def scan_motors(bus, id_range=range(1, 128)):
 
         while True:
             try:
+                print("I am running!")
                 raw = bus.dev.read(bus.ep_in, 64, timeout=2)
                 for offset in range(0, len(raw) - 19, 20):
                     echo_id, can_id_raw, dlc, _, _, _, data = struct.unpack(
@@ -56,6 +57,8 @@ def change_motor_id(bus, current_id, new_id):
 
 def main():
     with CandleLightBus() as bus:
+        print("I am running! (at least)")
+
         motors = scan_motors(bus)
         if not motors:
             print("No RobStride motors found on the bus. Check power and CAN H/L wiring.")

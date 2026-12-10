@@ -46,6 +46,7 @@ def handle_command(user_in, robotMotors):
         raise ValueError(f"No active motor with ID {motor_id}")
 
     # Right now, this only applies to the base motor.
+    # TODO implement a dynamic system for determining limits.
     def check_limit(motor, deg):
         if motor.motor_id == 6 and not (-BASE_LIMIT <= deg <= BASE_LIMIT):
             raise ValueError(f"Base angle {deg} out of safe range (-90 to 90 deg).")
@@ -76,6 +77,30 @@ def handle_command(user_in, robotMotors):
             telem = m.set_max_torque(float(parts[2]))
             print(f"Motor {m.motor_id} max torque: {m.max_torque_nm:.2f} Nm")
             print_telemetry(telem)
+
+        elif cmd =="h":
+            print("  - <motor id> <deg>            -> Move to angle at current speed (rad/s)")
+            print("  - <motor id> <deg> <rad/s>    -> Move to angle at custom speed (e.g., 2 45 0.5)")
+            print("  - v <motor id> <rad/s>        -> Set default travel speed")
+            print("  - t <motor id> <Nm>           -> Set max torque limit (Nm)")
+            print("  - status [motor id]           -> Print current telemetry")
+            print("  - zero <motor id>             -> Save current mechanical angle as permanent 0.0 deg")
+            print("  - goal <motor id 1> <deg> <motor id 2> <deg> ... <motor id n> <deg>  -> Set a goal position in JOINT space (deg).")
+            print("  - q                           -> Disable motor and exit\n")
+
+        elif cmd == "goal":
+            if len(parts) < 5: raise ValueError("The goal command requires at least two motors.")
+
+            # Motor IDs are the ODD element (incl > 0 -> After "goal" kwarg) of the parts array
+            # Goal deg are the EVEN element of the parts array.
+            for i in range(len(parts) - 1):
+                if i % 2 != 0:
+                    for motorID in robotMotors:
+                        if parts[i] == motorID.motor_id:
+                            motorID.set_target(parts[i + 1])  #omg please dont get OOB error
+                        else:
+                            print(f"Please note that motor {i} is not valid motor ID. Skipping over.")
+                            continue
 
         else:  # <id> <deg> [rad/s]
             m = get_motor(parts[0])
@@ -133,22 +158,25 @@ def main():
 
             # ID        | Motor | Purpose
             # ----------+-------+--------
-            # 2         | Tilt  | Shoulder Tilt M2 O4
-            # 6         | Base  | Rotates the entire assembly M1 O3
-            # 7         | EndE  | End Effector M6 EduLite O5
-            # 9         | EndE2 | Wristroll M5 EduLite O5
-            # 11        | ETilt | Elbow Tilt M3 O3
-            # 14        | WTilt | Wrist tilt M4 O1
+            # 2         | Tilt  | Shoulder Tilt M2 O4 - Confirmed
+            # 16        | Base  | Rotates the entire assembly M1 O4 - Confirmed
+            # 7         | EndE  | End Effector M6 EduLite O5 - Confirmed
+            # 9         | EndE2 | Wristroll M5 EduLite O5 - Confirmed
+            # 11        | ETilt | Elbow Tilt M3 O3 - Confirmed
+            # 14        | WTilt | Wrist tilt M4 O1 - Confirmed
             #
 
             for motor_id in args.id:
                 match motor_id:
                     case 6:
-                        robotMotors.append(RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=60.0, default_speed_rad=1.5))
+                        robotMotors.append(
+                            RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=60.0, default_speed_rad=1.5))
                     case 2:
-                        robotMotors.append(RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=120.0, default_speed_rad=1.5))
+                        robotMotors.append(
+                            RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=120.0, default_speed_rad=1.5))
                     case 7 | 9 | 11 | 14:
-                        robotMotors.append(RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5))
+                        robotMotors.append(
+                            RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5))
                     case _:
                         print(f"Warning: no configuration for motor ID {motor_id}; skipping.")
 
@@ -162,12 +190,15 @@ def main():
             active_ids = [m.motor_id for m in robotMotors]
             print(f"\nReady! Controlling Motor {active_ids} (Commands can be entered mid-move):")
 
+            print("  - h            -> Lists commands")
+
             print("  - <motor id> <deg>            -> Move to angle at current speed (rad/s)")
             print("  - <motor id> <deg> <rad/s>    -> Move to angle at custom speed (e.g., 2 45 0.5)")
             print("  - v <motor id> <rad/s>        -> Set default travel speed")
             print("  - t <motor id> <Nm>           -> Set max torque limit (Nm)")
             print("  - status [motor id]           -> Print current telemetry")
             print("  - zero <motor id>             -> Save current mechanical angle as permanent 0.0 deg")
+            print("  - goal <motor id 1> <deg> <motor id 2> <deg> ... <motor id n> <deg>  -> Set a goal position in JOINT space (deg).")
             print("  - q                           -> Disable motor and exit\n")
 
             last_print = 0.0

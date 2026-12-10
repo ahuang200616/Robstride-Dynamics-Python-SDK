@@ -5,7 +5,7 @@ from robstride_dynamics import RobstrideBus
 def scan_motors():
     print("Initializing CAN interface (can0)...")
     # Change 'can0' to your specific interface name if different
-    bus = RobstrideBus(channel='can0')
+    bus = RobstrideBus(channel='can0',)
     
     print("Scanning bus for RobStride motor IDs. Please wait...")
     try:

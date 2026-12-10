@@ -6,8 +6,8 @@ A backup of the code used to drive RobStride actuators over CAN for a robot arm.
  
 - `main.py`, `robstride_driver.py`: interactive position control. Talks to the USB-CAN adapter directly through pyusb.
 - `robstride_dynamics/`: the SDK package. Talks through SocketCAN (`can0`).
-- `scan.py`, `scan_motors.py`, `scan_bus.py`: find motor IDs on the bus.
-- `set_motor_id.py` (pyusb), `change_motor_id.py` (SocketCAN): change a motor's CAN ID.
+- `DiagnosticUtilities/scan.py`, `DiagnosticUtilities/scan_motors.py`, `DiagnosticUtilities/scan_bus.py`: find motor IDs on the bus.
+- `DiagnosticUtilities/set_motor_id.py` (pyusb), `change_motor_id.py` (SocketCAN): change a motor's CAN ID.
 - `vel_control.py`, `scripts/`: SDK usage examples.
 - `jetson-gs_usb-kernel-builder.sh`, `config`: build the `gs_usb` kernel module on a Jetson.
  
@@ -40,7 +40,7 @@ pip install pyusb
  
 Install these only if you run the scripts that use them:
  
-- `pip install robstride` for `scan.py` (a separate third-party library with its own API)
+- `pip install robstride` for `DiagnosticUtilities/scan.py` (a separate third-party library with its own API)
 - `pip install gs-usb` for scripts using the `gs_usb` interface
 - `pip install pyserial` for the serial adapter scripts
 - `pip install loop-rate-limiters` for `scripts/move_to_zero.py`

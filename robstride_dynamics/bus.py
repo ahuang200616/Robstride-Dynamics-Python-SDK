@@ -46,6 +46,7 @@ class RobstrideBus:
         calibration: dict[str, dict] | None = None,
         bitrate: int = 1000000,
     ):
+        
         self.channel = channel
         self.motors = motors
         self.calibration = calibration
