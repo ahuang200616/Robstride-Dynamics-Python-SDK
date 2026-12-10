@@ -123,8 +123,6 @@ Check motor power, CANH/CANL wiring, 120 ohm termination at both ends of the bus
 Activate the environment (`conda activate robs`) and check the optional packages above. `test1.py` also hardcodes a path to the repository.
  
 ## Known issues
- 
-- `main.py` compares the typed ID (text) with the numeric motor ID, so commands that select a motor fail.
 - The base motor limit check in `main.py` never triggers. The driver still clamps move targets to -90 to 90 degrees.
 - `robstride_driver.py` uses RS01 torque and velocity ranges for every motor, so telemetry and torque limits are wrong for other models.
  
