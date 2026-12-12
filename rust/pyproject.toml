@@ -1,0 +1,15 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "robstride-driver"
+version = "0.1.0"
+description = "Rust RobStride CAN driver with a Python API (CandleLightBus, RobStrideMotor)"
+requires-python = ">=3.10"
+classifiers = ["Programming Language :: Rust"]
+
+[tool.maturin]
+features = ["python", "usb"]
+python-source = "python"
+module-name = "robstride_driver._native"
