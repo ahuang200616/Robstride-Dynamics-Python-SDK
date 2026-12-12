@@ -225,3 +225,6 @@ kernel_out/
 
 # Freebuff local project state
 .freebuff/
+
+# Rust build output
+rust/target/

@@ -135,7 +135,7 @@ def main():
     signal.signal(signal.SIGHUP, handle_signal)
 
     for motor_id in args.id:
-        print(f"Connecting to Motor {motor_id} via non-blocking pyusb driver...")
+        print(f"Connecting to Motor {motor_id}...")
 
     try:
         with CandleLightBus() as bus:
@@ -170,13 +170,19 @@ def main():
                 match motor_id:
                     case 6:
                         robotMotors.append(
-                            RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=60.0, default_speed_rad=1.5))
+                            RobStrideMotor(motor_id=motor_id, bus=bus, model="rs-03", max_torque_nm=17.0, default_speed_rad=1.5))
                     case 2:
                         robotMotors.append(
-                            RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=120.0, default_speed_rad=1.5))
-                    case 7 | 9 | 11 | 14:
+                            RobStrideMotor(motor_id=motor_id, bus=bus, model="rs-04", max_torque_nm=17.0, default_speed_rad=1.5))
+                    case 7 | 9:
                         robotMotors.append(
-                            RobStrideMotor(motor_id=motor_id, bus=bus, max_torque_nm=3.0, default_speed_rad=1.5))
+                            RobStrideMotor(motor_id=motor_id, bus=bus, model="edulite05", max_torque_nm=3.0, default_speed_rad=1.5))
+                    case 11:
+                        robotMotors.append(
+                            RobStrideMotor(motor_id=motor_id, bus=bus, model="rs-03", max_torque_nm=3.0, default_speed_rad=1.5))
+                    case 14:
+                        robotMotors.append(
+                            RobStrideMotor(motor_id=motor_id, bus=bus, model="rs-01", max_torque_nm=3.0, default_speed_rad=1.5))
                     case _:
                         print(f"Warning: no configuration for motor ID {motor_id}; skipping.")
 

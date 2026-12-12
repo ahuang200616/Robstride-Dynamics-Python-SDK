@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-import struct
 import time
-import usb.core
 from robstride_driver import CandleLightBus
 
 MASTER_ID = 0xFD
 
 
+def drain(bus):
+    """Discard any frames already queued on the adapter."""
+    while bus.recv_frame(2) is not None:
+        pass
+
+
 def scan_motors(bus, id_range=range(1, 128)):
     """Polls Comm Type 0 (Get Device ID) and returns {motor_id: mcu_uid}."""
     found = {}
-
-    while True:
-        try:
-            bus.dev.read(bus.ep_in, 64, timeout=2)
-        except usb.core.USBTimeoutError:
-            break
+    drain(bus)
 
     print("Scanning CAN bus (IDs 1 to 127)...")
     for candidate_id in id_range:
@@ -24,23 +23,15 @@ def scan_motors(bus, id_range=range(1, 128)):
         time.sleep(0.002)
 
         while True:
-            try:
-                print("I am running!")
-                raw = bus.dev.read(bus.ep_in, 64, timeout=2)
-                for offset in range(0, len(raw) - 19, 20):
-                    echo_id, can_id_raw, dlc, _, _, _, data = struct.unpack(
-                        "<IIBBBB8s", bytes(raw[offset : offset + 20])
-                    )
-                    if echo_id != 0xFFFFFFFF:
-                        continue
-                    resp_arb = can_id_raw & 0x1FFFFFFF
-                    comm_type = (resp_arb >> 24) & 0x1F
-                    if comm_type == 0:
-                        motor_id = (resp_arb >> 8) & 0xFF
-                        if motor_id != 0:  # Ignore broadcast ID 0
-                            found[motor_id] = data.hex().upper()
-            except usb.core.USBTimeoutError:
+            frame = bus.recv_frame(2)
+            if frame is None:
                 break
+            resp_arb, data = frame
+            comm_type = (resp_arb >> 24) & 0x1F
+            if comm_type == 0:
+                motor_id = (resp_arb >> 8) & 0xFF
+                if motor_id != 0:  # Ignore broadcast ID 0
+                    found[motor_id] = bytes(data).hex().upper()
     return found
 
 
@@ -57,8 +48,6 @@ def change_motor_id(bus, current_id, new_id):
 
 def main():
     with CandleLightBus() as bus:
-        print("I am running! (at least)")
-
         motors = scan_motors(bus)
         if not motors:
             print("No RobStride motors found on the bus. Check power and CAN H/L wiring.")

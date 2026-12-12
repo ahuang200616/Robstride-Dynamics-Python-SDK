@@ -4,7 +4,8 @@ A backup of the code used to drive RobStride actuators over CAN for a robot arm.
  
 ## What is here
  
-- `main.py`, `robstride_driver.py`: interactive position control. Talks to the USB-CAN adapter directly through pyusb.
+- `main.py`: interactive position control. Uses the `robstride_driver` module, which is the Rust driver in `rust/`.
+- `rust/`: Rust CAN driver (protocol, per-model limits, fault handling, USB and SocketCAN backends), a standalone Rust controller, and the Python bindings (`robstride_driver`) that `main.py` imports. See `rust/README.md`.
 - `robstride_dynamics/`: the SDK package. Talks through SocketCAN (`can0`).
 - `DiagnosticUtilities/scan.py`, `DiagnosticUtilities/scan_motors.py`, `DiagnosticUtilities/scan_bus.py`: find motor IDs on the bus.
 - `DiagnosticUtilities/set_motor_id.py` (pyusb), `change_motor_id.py` (SocketCAN): change a motor's CAN ID.
@@ -33,10 +34,13 @@ conda create -n robs python=3.12
 conda activate robs
  
 pip install -e .
-pip install pyusb
+
+# Rust driver used by main.py (needs a Rust toolchain: https://rustup.rs)
+pip install maturin
+pip install ./rust
 ```
  
-`pyusb` is needed by `main.py` but is not listed in `pyproject.toml`. It also needs the system library `libusb-1.0-0`.
+`pip install ./rust` compiles the driver, which takes a minute or two the first time. libusb is built in, so no system libusb or pyusb is needed for `main.py` or `DiagnosticUtilities/set_motor_id.py`. After editing anything in `rust/src`, run the install again. To use SocketCAN instead of the direct USB backend, set `ROBSTRIDE_BACKEND=socketcan` (channel defaults to `can0`); `ROBSTRIDE_BACKEND=sim` runs against simulated motors with no hardware.
  
 Install these only if you run the scripts that use them:
  
@@ -119,12 +123,17 @@ Bring the interface up as shown above. This is not persistent across reboots.
 **`No buffer space available`, or no motors respond**
 Check motor power, CANH/CANL wiring, 120 ohm termination at both ends of the bus, the 1 Mbit/s bitrate, and that no two motors share an ID. A motor set to the CANopen or MIT protocol may not answer the scan.
  
-**`ModuleNotFoundError`**
+**`ModuleNotFoundError: robstride_driver`**
+Run `pip install ./rust` inside the active environment. If a stray `robstride_driver.py` exists in the repository root, delete it; it would shadow the installed module.
+
+**`ModuleNotFoundError` (anything else)**
 Activate the environment (`conda activate robs`) and check the optional packages above. `test1.py` also hardcodes a path to the repository.
  
 ## Known issues
 - The base motor limit check in `main.py` never triggers. The driver still clamps move targets to -90 to 90 degrees.
-- `robstride_driver.py` uses RS01 torque and velocity ranges for every motor, so telemetry and torque limits are wrong for other models.
+- `RobStrideMotor` now requires `model=` (`rs-01`, `rs-03`, `rs-04`, `edulite05`) and uses that model's ranges. Out-of-range targets raise `ValueError` instead of being clamped, and torque limits are capped at the model's peak torque (the old driver capped everything at 17 Nm).
+- `hw_max_torque_nm`, `hw_max_speed_rad` and `master_id` arguments no longer exist.
+- The Rust SocketCAN and USB backends have only been tested against a simulated bus, not real motors.
  
 ## License
  
