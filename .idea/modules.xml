@@ -2,6 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
+      <module fileurl="file://$PROJECT_DIR$/.idea/robstride-driver.iml" filepath="$PROJECT_DIR$/.idea/robstride-driver.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/robstride-dynamics.iml" filepath="$PROJECT_DIR$/.idea/robstride-dynamics.iml" />
     </modules>
   </component>

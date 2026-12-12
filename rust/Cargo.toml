@@ -1,0 +1,26 @@
+[package]
+name = "robstride-rs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Rust port of the arm's core RobStride CAN driver and controller"
+
+[lib]
+name = "robstride_rs"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = ["usb"]
+# Direct candleLight/gs_usb backend over libusb (no kernel module, no can0).
+usb = ["dep:rusb"]
+# Python extension module (`robstride_driver`); built by maturin, not for plain `cargo build`.
+python = ["dep:pyo3", "pyo3/extension-module"]
+
+[dependencies]
+ctrlc = { version = "3.5", features = ["termination"] }
+pyo3 = { version = "0.27.2", features = ["abi3-py310"], optional = true }
+rusb = { version = "0.9", features = ["vendored"], optional = true }
+
+# SocketCAN exists only on Linux.
+[target.'cfg(target_os = "linux")'.dependencies]
+socketcan = "4.0"
